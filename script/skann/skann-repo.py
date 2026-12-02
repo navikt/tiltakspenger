@@ -49,7 +49,7 @@
 #   Test-Norge) rapporteres som INFO.
 #
 #   Testkode er src/test og src/testFixtures, testkatalog i repo-rota,
-#   testmoduler (navn som *-test, *test-common, *-test-core), mock-req-res, og
+#   testmoduler (navn som *-test, *test-common, *-test-core) og
 #   frontendmønstrene *.test.*, *.spec.*, __tests__/, e2e/, playwright/,
 #   fixtures/, testdata/ og test-data/, pluss testriggenes konfigurasjon
 #   (playwright.config.*, vitest.config.*, jest.config.*). Alt annet er

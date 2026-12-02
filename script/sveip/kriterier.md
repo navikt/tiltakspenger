@@ -25,7 +25,7 @@ av reglene. `--regler-vinner` nullstiller alle manuelle avgjørelser.
 
 En sti regnes som **test-/utviklingsdata** når den treffer ett av disse mønstrene (`TESTSTI` i skriptet):
 
-- katalognavn `test`, `tests`, `testdata`, `__tests__`, `fixture(s)`, `mock(s)`, `mockdata`, `data`, `e2e`, `cypress`, `playwright`, `stories`, `storybook`, `demo`, `local`, `lokal`, `local-migration(s)`, `mock-req-res`, `labs`
+- katalognavn `test`, `tests`, `testdata`, `__tests__`, `fixture(s)`, `mock(s)`, `mockdata`, `data`, `e2e`, `cypress`, `playwright`, `stories`, `storybook`, `demo`, `local`, `lokal`, `local-migration(s)`, `labs`
 - filnavn `*.test.*`, `*.spec.*`, `*.stories.*`, `*Test.kt/java/ts/tsx/js/py`
 - `src/test/` hvor som helst i stien
 - `mock`/`Mock`/`fake`/`Fake` som del av stien

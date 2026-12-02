@@ -40,7 +40,7 @@ STRENGHET = {OK: 0, UNSURE: 1, VIOLATION: 2}
 
 TESTSTI = re.compile(
     r'(^|/)(test|tests|testdata|__tests__|fixtures?|mocks?|mockdata|data|e2e|cypress|playwright|stories|storybook'
-    r'|demo|local|lokal|local-migrations?|mock-req-res|labs)(/|$)'
+    r'|demo|local|lokal|local-migrations?|labs)(/|$)'
     r'|\.(test|spec|stories)\.[a-z]+$'
     r'|Test[A-Za-z]*\.(kt|java|ts|tsx|js|py)$'
     r'|(^|/)src/test/'

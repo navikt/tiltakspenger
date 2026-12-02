@@ -193,8 +193,6 @@ TESTSTI_MØNSTRE = (
     # byggkonfigurasjon, og NEXT_PUBLIC_-verdiene der bakes inn i bundelen
     # som skipes. En ren .env er usporet og leses aldri uansett.
     re.compile(r"(^|/)\.env[-.](template|example|sample|dist|tests?)$"),
-    # Metarepoets WireMock-svar for lokal kjøring.
-    re.compile(r"^mock-req-res/"),
 )
 
 # Moduler som bare er testinfrastruktur, selv om koden ligger under «src/main».

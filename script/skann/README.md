@@ -179,7 +179,7 @@ Sjekkene er strengest i prod, og skillet gjøres i `spraak.er_testfil`.
 **Testkode** er `src/test/` og `src/testFixtures/`, en testkatalog i repo-rota
 (`tests/` eller `test/` — ankeret er bevisst, ellers ville en Kotlin-pakke som
 heter `test` under `src/main` blitt feilklassifisert), testmoduler kjent på
-navnet (`*-test`, `*test-common`, `*-test-core`), `mock-req-res/`, og
+navnet (`*-test`, `*test-common`, `*-test-core`) og
 frontendmønstrene `*.test.*`, `*.spec.*` og `*.stories.*` (uten ende-anker, så
 `foo.test.d.ts` og `foo.spec.ts.snap` også teller — Storybook-filer hører til av
 samme grunn: de kjører i katalogen, aldri i det som deployes), `__tests__/`, `e2e/`, `playwright/`,

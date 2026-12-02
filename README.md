@@ -75,6 +75,20 @@ Appene og frontendene kjøres utenfor Docker, for eksempel fra IntelliJ med `mai
 | `postgresJournalposthendelser` | 5437 |
 | `pdfgenrs-service`             | 8084 |
 
+Appene har faste lokale porter, slik at de kan kjøre samtidig og finne hverandre:
+
+| App                                      | Port |
+|------------------------------------------|------|
+| `tiltakspenger-saksbehandling-api`       | 8080 |
+| `tiltakspenger-datadeling`               | 8082 |
+| `tiltakspenger-meldekort-api`            | 8083 |
+| `tiltakspenger-soknad-api`               | 8086 |
+| `tiltakspenger-journalposthendelser`     | 8087 |
+| `tiltakspenger-arena`                    | 8097 |
+| `tiltakspenger-saksbehandling` (Next.js) | 3000 |
+| `tiltakspenger-soknad` (Next.js)         | 3001 |
+| `tiltakspenger-meldekort`                | 3050 |
+
 | Script    | Beskrivelse                                                                                                                                                                                                                                                       |
 |-----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | ./up.sh   | Starter databasene for saksbehandling, meldekort og søknad og `pdfgenrs-service`; `-d` starter også datadelingsbasen, `-j` journalposthendelserbasen og `-b` bygger pdfgenrs-imaget på nytt (se [up.sh](https://github.com/navikt/tiltakspenger/blob/main/up.sh)) |

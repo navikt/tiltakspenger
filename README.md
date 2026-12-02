@@ -60,51 +60,28 @@ Repoene som er inkludert i dette meta-repoet er
 - [tiltakspenger-workflows](https://github.com/navikt/tiltakspenger-workflows)
 - [tiltakspenger-interndokumentasjon](https://github.com/navikt/tiltakspenger-interndokumentasjon) (privat — intern dokumentasjon, ingen kode)
 
-### Lokal kjøring av verdikjeden
+### Lokale databaser og pdfgenrs
 
-Meta-repoet kommer med et docker-compose oppsett som kan benyttes for å kjøre opp
-hele verdikjeden lokalt i Docker-containere, med noen unntak (`tiltakspenger-saksbehandling`,
-`tiltakspenger-soknad` og `tiltakspenger-soknad-api`). Merk at `tiltakspenger-saksbehandling` kan kjøres opp
-på siden av øvrige apper for å kunne teste frontend lokalt.
+`docker-compose.yml` i metarepoet inneholder databasene for saksbehandling, datadeling, meldekort, søknad og journalposthendelser, og `pdfgenrs-service`.
+Appene og frontendene kjøres utenfor Docker, for eksempel fra IntelliJ med `main()` i `LokalMain.kt`.
+`tiltakspenger-soknad-api` og `tiltakspenger-meldekort-api` starter selv databasen sin fra `docker-compose.yml` via `LokalMain`.
 
-#### Bruk av docker-compose oppsett for saksbehandling
+| Tjeneste                       | Port |
+|--------------------------------|------|
+| `postgresSaksbehandling`       | 5433 |
+| `postgresDatadeling`           | 5434 |
+| `postgresMeldekort`            | 5435 |
+| `postgresSoknad`               | 5436 |
+| `postgresJournalposthendelser` | 5437 |
+| `pdfgenrs-service`             | 8084 |
 
-Compose bygger `saksbehandling-api` fra `tiltakspenger-saksbehandling-api/lokal`, og imaget har eget inngangspunkt i `LokalComposeMain`.
-Distribusjonen må være bygget først, enten med `./up.sh -b` eller med `./gradlew :lokal:installDist` i API-repoet.
-`docker-compose.yml` og API-repoet må oppdateres sammen, fordi Compose er avhengig av modulen `lokal`.
+| Script          | Beskrivelse                                                                                                                                                                                                                                                               |
+|-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ./up-min.sh     | Starter databasene for saksbehandling, meldekort og søknad og `pdfgenrs-service`; `-d` starter også datadelingsbasen, `-j` journalposthendelserbasen og `-b` bygger pdfgenrs-imaget på nytt (se [up-min.sh](https://github.com/navikt/tiltakspenger/blob/main/up-min.sh)) |
+| ./down.sh       | Stopper alle tjenestene i docker-compose                                                                                                                                                                                                                                  |
+| ./slettBaser.sh | Kjører `docker compose down --volumes` og sletter dermed alle de lokale databasene, også søknadsbasen                                                                                                                                                                     |
 
-For enkel bruk av docker-compose-oppsett er det skrevet noen bash-script som ligger på
-rot av dette repositoryet.
-
-Backend-imagene bygges på Chainguard-images fra Navs private speil, så `./up.sh` krever at du er logget inn mot det
-(se [Navs Chainguard-side](https://sikkerhet.nav.no/docs/verktoy/chainguard-dockerimages/)):
-
-```bash
-gcloud auth configure-docker europe-north1-docker.pkg.dev
-gcloud auth login
-```
-
-Med Podman: `gcloud auth print-access-token | podman login -u oauth2accesstoken --password-stdin europe-north1-docker.pkg.dev`.
-
-| script          | beskrivelse                                                                                                                                                                                                                                                        |
-|-----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| ./up.sh         | Script for å bygge og starte alle apper i docker-compose (se i [up.sh](https://github.com/navikt/tiltakspenger/blob/main/up.sh) for tilgjengelige options)                                                                                                         |
-| ./up-min.sh     | Starter kun databasene for saksbehandling og meldekort, pdfgenrs-tjenesten og wiremock — kan benyttes når backend-appene kjøres separat og med mock auth (se i [up-min.sh](https://github.com/navikt/tiltakspenger/blob/main/up-min.sh) for tilgjengelige options) |
-| ./down.sh       | Script for å stoppe alle apper i docker-compose                                                                                                                                                                                                                   |
-| ./dkill.sh      | Script for å kjøre docker compose down, stopper og fjerner alle containere som eventuelt fortsatt kjører, og fjerner det tilhørende nettverket                                                                                                                     |
-| ./slettAlt.sh   | Kjører "docker compose down --rmi all --volumes", i.e. sletter alt.                                                                                                                                                                                                |
-| ./slettBaser.sh | Kjører "docker compose down --volumes", i.e. sletter basene.                                                                                                                                                                                                       |
-
-#### Bruk av docker-compose oppsett for søknad
-
-For kjøring av utviklingsmiljø for å jobbe med søknaden er det lagd et eget bash-script på
-rot av dette repositoryet. Oppsettet dekker støttetjenestene rundt søknaden; selve søknads-api'et
-kjøres fra IntelliJ, med `main()` i `LokalMain.kt`.
-
-| script           | beskrivelse                                                                                                                                                                     |
-|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| ./up-soknad.sh   | Script for å bygge og starte alle apper i docker-compose-soknad (se i [up-soknad.sh](https://github.com/navikt/tiltakspenger/blob/main/up-soknad.sh) for tilgjengelige options) |
-| ./down-soknad.sh | Script for å stoppe alle apper i docker-compose-soknad. Tar ingen options                                                                                                        |
+Containere fra tjenester som er fjernet fra `docker-compose.yml`, ryddes med `docker compose down --remove-orphans`.
 
 ### Status på bygg, pods og GitHub Copilot
 

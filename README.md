@@ -75,13 +75,10 @@ Appene og frontendene kjøres utenfor Docker, for eksempel fra IntelliJ med `mai
 | `postgresJournalposthendelser` | 5437 |
 | `pdfgenrs-service`             | 8084 |
 
-| Script          | Beskrivelse                                                                                                                                                                                                                                                               |
-|-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| ./up-min.sh     | Starter databasene for saksbehandling, meldekort og søknad og `pdfgenrs-service`; `-d` starter også datadelingsbasen, `-j` journalposthendelserbasen og `-b` bygger pdfgenrs-imaget på nytt (se [up-min.sh](https://github.com/navikt/tiltakspenger/blob/main/up-min.sh)) |
-| ./down.sh       | Stopper alle tjenestene i docker-compose                                                                                                                                                                                                                                  |
-| ./slettBaser.sh | Kjører `docker compose down --volumes` og sletter dermed alle de lokale databasene, også søknadsbasen                                                                                                                                                                     |
-
-Containere fra tjenester som er fjernet fra `docker-compose.yml`, ryddes med `docker compose down --remove-orphans`.
+| Script    | Beskrivelse                                                                                                                                                                                                                                                       |
+|-----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ./up.sh   | Starter databasene for saksbehandling, meldekort og søknad og `pdfgenrs-service`; `-d` starter også datadelingsbasen, `-j` journalposthendelserbasen og `-b` bygger pdfgenrs-imaget på nytt (se [up.sh](https://github.com/navikt/tiltakspenger/blob/main/up.sh)) |
+| ./down.sh | Stopper alle tjenestene og rydder containere fra tjenester som er fjernet fra `docker-compose.yml`; `-v` sletter også alle de lokale databasene                                                                                                                   |
 
 ### Status på bygg, pods og GitHub Copilot
 

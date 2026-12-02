@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
-# Script for å stoppe alle apper i docker-compose
+# Stopper alle tjenestene i docker-compose og rydder containere fra tjenester som er fjernet.
 # Bruk:
-#   ./down.sh for ta ned kjørende compose
+#   ./down.sh      for å stoppe
+#   ./down.sh -v   for å også slette de lokale databasene (volumene)
 
-docker_cmd="docker compose down"
+set -uo pipefail
 
-# Sjekk om docker-compose finnes; bruk i så fall den
-if command -v docker-compose &> /dev/null
-then
-    echo "Bruker docker-compose"
-    docker_cmd="docker-compose down"
-fi
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 
-$docker_cmd
+ned=(down --remove-orphans)
+case "${1:-}" in
+"") ;;
+-v) ned+=(--volumes) ;;
+*)
+	echo "Bruk: ./down.sh [-v]   (-v sletter også de lokale databasene)"
+	exit 1
+	;;
+esac
+
+docker compose "${ned[@]}"

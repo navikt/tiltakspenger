@@ -12,11 +12,11 @@
 # Nyttig når du kjører appene fra IDE-en og bare trenger databasene og pdfgenrs.
 #
 # Bruk:
-#   ./up-min.sh      for å bare kjøre opp
-#   ./up-min.sh -b   for å bygge imagene på nytt og kjøre opp
-#   ./up-min.sh -d   for å også starte datadelingsbasen
-#   ./up-min.sh -j   for å også starte journalposthendelserbasen
-#   ./up-min.sh -h   for hjelp
+#   ./up.sh      for å bare kjøre opp
+#   ./up.sh -b   for å bygge pdfgenrs-imaget på nytt og kjøre opp
+#   ./up.sh -d   for å også starte datadelingsbasen
+#   ./up.sh -j   for å også starte journalposthendelserbasen
+#   ./up.sh -h   for hjelp
 
 set -uo pipefail
 
@@ -34,8 +34,8 @@ bygg=false
 hjelp() {
 	printf "# Bruk: \
 \n \
-\n./up-min.sh for å bare kjøre opp \
-\n-b for å bygge imagene på nytt og kjøre opp \
+\n./up.sh for å bare kjøre opp \
+\n-b for å bygge pdfgenrs-imaget på nytt og kjøre opp \
 \n-d for å også starte postgresDatadeling \
 \n-j for å også starte postgresJournalposthendelser \
 \n \
@@ -53,7 +53,7 @@ while getopts bdjh flag; do
 	j) tjenester+=("postgresJournalposthendelser") ;;
 	h)
 		hjelp
-		exit 1
+		exit 0
 		;;
 	*)
 		hjelp
@@ -62,19 +62,11 @@ while getopts bdjh flag; do
 	esac
 done
 
-docker_cmd=(docker compose)
-
-# Sjekk om docker-compose finnes; bruk i så fall den
-if command -v docker-compose &>/dev/null; then
-	echo "Bruker docker-compose"
-	docker_cmd=(docker-compose)
-fi
-
 opp=(up -d)
 if [ "$bygg" = true ]; then
-	echo -e "\033[44m*** Bygger imagene på nytt ***\033[0m"
+	echo -e "\033[44m*** Bygger pdfgenrs-imaget på nytt ***\033[0m"
 	opp+=(--build)
 fi
 
 echo -e "\033[36m*** Starter: ${tjenester[*]} ***\033[0m"
-"${docker_cmd[@]}" "${opp[@]}" "${tjenester[@]}"
+docker compose "${opp[@]}" "${tjenester[@]}"

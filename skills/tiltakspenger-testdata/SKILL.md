@@ -9,7 +9,7 @@ metadata:
 
 # Tiltakspenger testdata
 
-Tynn peker til de ferdige scriptene i `tiltakspenger-saksbehandling/scripts/testdata/`.
+Tynn peker til de ferdige scriptene i `tiltakspenger-saksbehandling-api/scripts/testdata/`.
 Ikke reimplementer flyten — kjør scriptene.
 Scriptene og full dokumentasjon er fasit; denne skillen er bare en snarvei.
 
@@ -17,7 +17,7 @@ Scriptene og full dokumentasjon er fasit; denne skillen er bare en snarvei.
 
 ## Forutsetninger (sjekk først)
 
-- Kjør fra rot av `tiltakspenger-saksbehandling` (`cd tiltakspenger-saksbehandling`) — script-stiene under er relative dit.
+- Kjør fra rot av `tiltakspenger-saksbehandling-api` (`cd tiltakspenger-saksbehandling-api`) — script-stiene under er relative dit.
 - Scriptene bor på `main`. Er du på en eldre feature-branch uten `scripts/testdata/`, hent dem derfra (f.eks. `git archive main scripts/testdata | tar -x`) eller bytt til en oppdatert branch.
 - `LokalMain` i `tiltakspenger-saksbehandling-api` må kjøre på `http://localhost:8080` (`curl -sf http://localhost:8080/isready`).
 - Lokal Postgres (docker) må kjøre.
@@ -25,7 +25,7 @@ Scriptene og full dokumentasjon er fasit; denne skillen er bare en snarvei.
 
 ## Vanligste oppgave: lag alt på én gang
 
-Kjør fra rot av `tiltakspenger-saksbehandling`:
+Kjør fra rot av `tiltakspenger-saksbehandling-api`:
 
 ```bash
 # digital søknad som inngang
@@ -66,7 +66,7 @@ Agenten lager aldri tokens selv og ber om nye når `_lib.sh` melder at de har ut
 Bruk bare fiktive fødselsnumre (4–9 som tredje siffer, Navs og Skatteetatens syntetiske serier); scriptene avviser andre.
 
 ```bash
-cd tiltakspenger-saksbehandling/scripts/testdata
+cd tiltakspenger-saksbehandling-api/scripts/testdata
 MILJO=dev ./finn-testbrukere.sh                 # eksisterende brukere fra benken, med datohint for V2/V3
 ./sjekk-testbrukere.sh                          # brukerne fra Confluence med søkbare tiltak, V3-KLAR=ja uten sak
 MILJO=dev ./hent-eller-opprett-sak.sh <FNR> V2  # ny sak på V2 (eller V3) før søknaden sendes

@@ -12,8 +12,8 @@ script/testdata/team-komet/opprett-deltakelse.py <gjennomføring-id> <fnr> [star
 Gjennomføringen lages med [`../team-valp/opprett-gjennomføring.py`](../team-valp/opprett-gjennomføring.py), og brukeren trenger et § 14 a-vedtak fra [`../team-dolly/opprett-14a-vedtak.py`](../team-dolly/opprett-14a-vedtak.py).
 Fnr må være syntetisk (tredje siffer 4–9); andre avvises før noe sendes.
 Komet godtar trolig bare én deltakelse per bruker og gjennomføring.
-Startdato er i dag som standard, og sluttdato er gjennomføringens sluttdato.
-Startdato i dag eller tidligere gir status DELTAR med en gang, og sluttdato etter gjennomføringens sluttdato gir 400.
+Startdato er i dag som standard, og sluttdato er det tidligste av gjennomføringens sluttdato og startdato pluss tiltakets maksvarighet (17 uker for avklaring).
+Startdato i dag eller tidligere gir status DELTAR med en gang, og en sluttdato utover noen av de to grensene gir 400.
 Enheten sendes som `aktiv-enhet` og er `0420` som standard.
 Skriptet ber om cookien uten å vise den, og lagrer den ikke.
 Til slutt skriver det deltaker-ID, status og periode.

@@ -63,10 +63,16 @@ def main():
 
     kladd = kall("POST", "/kladd", cookie, enhet, {"deltakerlisteId": gjennomføring_id, "personident": fnr})
     deltaker_id = kladd["deltakerId"]
-    gjennomføring_slutt = kladd["deltakerliste"]["sluttdato"]
-    sluttdato = sys.argv[4] if len(sys.argv) > 4 else gjennomføring_slutt
-    if not sluttdato:
-        sys.exit("Gjennomføringen har ingen sluttdato; oppgi sluttdato.")
+    if len(sys.argv) > 4:
+        sluttdato = sys.argv[4]
+    else:
+        # Komet avviser sluttdato etter gjennomføringens slutt og etter startdato + maxVarighet (millisekunder i kladden).
+        grenser = [datetime.date.fromisoformat(d) for d in [kladd["deltakerliste"]["sluttdato"]] if d]
+        if kladd.get("maxVarighet"):
+            grenser.append(startdato + datetime.timedelta(days=kladd["maxVarighet"] // 86_400_000))
+        if not grenser:
+            sys.exit("Gjennomføringen har ingen sluttdato; oppgi sluttdato.")
+        sluttdato = min(grenser).isoformat()
     # «annet» krever fritekst, så første annet innhold velges.
     innhold = (kladd.get("deltakelsesinnhold") or {}).get("innhold") or []
     valgt = next((i for i in innhold if i["innholdskode"] != "annet"), None)
@@ -84,7 +90,7 @@ def main():
         },
     )
 
-    # Startdato i dag eller tidligere gir status DELTAR; sluttdato etter gjennomføringens sluttdato gir 400.
+    # Startdato i dag eller tidligere gir status DELTAR.
     deltaker = kall(
         "POST",
         f"/deltaker/{deltaker_id}/startdato",

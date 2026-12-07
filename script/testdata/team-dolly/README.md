@@ -16,17 +16,10 @@ Skriptet følger bestillingen til den er ferdig, og skriver bestillings-ID og st
 
 ## Tilgang
 
-Dolly slipper ikke inn `azure-token-generator`, så skriptet bruker en innlogget økt.
-
-1. Logg inn på <https://dolly.ekstern.dev.nav.no>.
-2. Kopier hele Cookie-headeren fra en forespørsel i nettleserens utviklerverktøy; den må ha med `io.nais.wonderwall.session` og `__Host-SESSION`.
-3. Lim den inn når skriptet spør.
-
-Skriptet viser ikke cookien og lagrer den ikke.
+Skriptet henter et M2M-token fra `azure-token-generator` med `aud=dev-gcp:dolly:testnav-dolly-fasade-proxy`, så det krever ingen innlogging eller cookie, bare at `naisdevice` er tilkoblet.
 
 ## Flyten
 
-1. `GET /session/csrf` gir CSRF-tokenet i svaret.
-   Setter Dolly en ny `__Host-SESSION` i `Set-Cookie`, erstatter den den gamle, siden tokenet bare gjelder i sesjonen det ble laget i.
-2. `PUT /dolly-backend/api/v1/ident/<fnr>/leggtilpaaperson` med `X-CSRF-TOKEN` og `{"environments": [], "oppfoelgingsvedtak14a": {"innsatsgruppe": "TRENGER_VEILEDNING", "hovedmal": "SKAFFE_ARBEID", "oppfolgingsEnhet": "0420"}}` lager bestillingen.
-3. `GET /dolly-backend/api/v1/bestilling/<id>` hvert femte sekund til `ferdig` er sann.
+1. `POST https://azure-token-generator.intern.dev.nav.no/api/public/m2m` med `aud=dev-gcp:dolly:testnav-dolly-fasade-proxy` gir et bærer-token.
+2. `PUT https://testnav-dolly-fasade-proxy.intern.dev.nav.no/api/v1/dolly/leggtilendre/ident/<fnr>` med `{"environments": [], "oppfoelgingsvedtak14a": {"innsatsgruppe": "TRENGER_VEILEDNING", "hovedmal": "SKAFFE_ARBEID", "oppfolgingsEnhet": "0420"}}` returnerer bestillings-ID-en.
+3. `GET https://testnav-dolly-fasade-proxy.intern.dev.nav.no/api/v1/dolly/bestilling/<id>` hvert femte sekund til `ferdig` er sann.

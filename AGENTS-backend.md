@@ -117,15 +117,26 @@ Regelen er **én debug/info-linje når kallet går bra, og én feillinje per fei
 - **Logg varigheten sammen med grensa.** `brukt: 1.003s` er ikke til å tolke alene — det kan være en klient som akkurat brøt 1 s, eller en som brukte en brøkdel av 30 s. `HttpKlientMetadata.tidsgrenser` bærer begge grensene, timeout-feil navngir den som brøt, og `loggSuksess` skriver `brukt: 4.8s av 5s per forsøk` som tidlig varsling.
 - **Klassifiser ved grensa, ikke etterpå.** Når du oversetter en fremmed type (en JDK-exception, et wire-format) til vår egen, skal skillet avgjøres der og bæres videre. Utleder du det på nytt lenger ut i kjeden — spesialisert → generalisert → spesialisert — har mellomtypen kastet informasjon den fikk inn, og gjetningen kan divergere fra den opprinnelige klassifiseringen.
 
-## Personopplysninger
+## Personopplysninger og loggmaskering
 
 Verdier som er personopplysninger markeres med **typen**, ikke med en kommentar eller en annotasjon: `Personopplysning` i `tiltakspenger-libs:common`, med kategorier under seg (`Stedsinformasjon`) og konkrete value classes (`Virksomhetsnavn`, `Tilknytningstittel`, `Fnr`).
+For andre typer som kan inneholde informasjon som ikke hører hjemme i vanlige logger (for eksempel tokens, passord, rå HTTP-/JSON-payloads eller exceptions med brukerdata), brukes det åpne rot-interfacet `Loggmaskert` i `tiltakspenger-libs:common`, som `Personopplysning` også arver fra.
 
-- **Kompilatoren håndhever maskeringen.** Interfacet redeklarerer `toString()` som abstrakt, så enhver implementasjon *må* skrive sin egen. Man kan ikke glemme den.
-- **Maskeringen arves.** En `data class` med en `Personopplysning`-property maskerer automatisk i sin genererte `toString()`. Klasser som inneholder slike felt skal derfor **ikke** ha håndskrevne `toString()`-overstyringer — la typen gjøre jobben.
-- **Det ene hullet er `data class`,** som tilfredsstiller kompilatorkravet med sin genererte `toString()` og lekker alle feltene. Konsistregelen `PersonopplysningMaskererToString` krever at en `data class` som markerer seg deklarerer sin egen `toString()`.
-- **Maskeringen gjelder kun `toString`.** Verdien hentes eksplisitt fra typens felt, slik at sikkerlogg, visning og lagring må be om den.
-- **Hierarkiet er `sealed`** slik at settet av personopplysningstyper er opptellbart. Hver type har en `begrunnelse` som sier hva den utleverer om personen — grunnlaget for å avstemme mot personvernkonsekvensvurderingene (PVK). En ny personopplysningstype hører derfor hjemme i `common`, ikke lokalt i en app.
+- **Kompilatoren håndhever maskeringen.**
+  `Loggmaskert` redeklarerer `toString()` som abstrakt, så enhver implementasjon *må* skrive sin egen.
+  Man kan ikke glemme den.
+- **Maskeringen arves.**
+  En `data class` med en `Personopplysning`- eller `Loggmaskert`-property maskerer automatisk i sin genererte `toString()`.
+  Klasser som inneholder slike felt skal derfor **ikke** ha håndskrevne `toString()`-overstyringer — la typen gjøre jobben.
+- **Det ene hullet er `data class`,** som tilfredsstiller kompilatorkravet med sin genererte `toString()` og lekker alle feltene.
+  Konsistregelen `LoggmaskertDeklarererToString` krever at en `data class` som markerer seg som `Loggmaskert` eller `Personopplysning` deklarerer sin egen `toString()`.
+- **Maskeringen gjelder kun `toString`.**
+  Verdien hentes eksplisitt fra typens felt, slik at sikkerlogg, visning og lagring må be om den.
+- **Skillet mellom `Personopplysning` og `Loggmaskert`:**
+  `Personopplysning` er `sealed` slik at settet av personopplysningstyper er opptellbart, og hver type har en `begrunnelse` som sier hva den utleverer om personen — grunnlaget for å avstemme mot personvernkonsekvensvurderingene (PVK).
+  En ny personopplysningstype hører derfor hjemme i `common`, ikke lokalt i en app.
+  `Loggmaskert` er åpent og brukes på tekniske eller app-lokale typer som maskerer `toString()` fordi de kan inneholde hemmeligheter eller ustrukturert data med mulig personinnhold.
+  Hver klasse som implementerer `Loggmaskert` skal ha KDoc som forklarer hva som maskeres og hvorfor.
 - **Husk stedsinformasjon.** Ikke bare fødselsnummer er sensitivt: for personer med adressebeskyttelse er *hvor de møter opp* ofte den mest sensitive opplysningen vi har. Arrangørnavn og sammensatte titler («Oppfølging hos Arrangør AS avd Strandveien») er adresser i praksis.
 - **`Fnr` sjekker bare at det er 11 siffer.** Ingen mod11-, dato- eller kjønnssjekk: kontrollsifrene endres av Skatteetaten, og syntetiske testnumre skal gå gjennom. Testnumre kommer fra de delte sekvensielle generatorene, aldri fra realistisk utseende numre.
 

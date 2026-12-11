@@ -26,9 +26,17 @@ Denne filen dokumenterer **tverrgående regler** som gjelder for alle sub-repoer
 - **Agenten tester i dev gjennom API-ene.** Token hentes uten innlogging med `curl -X POST https://azure-token-generator.intern.dev.nav.no/api/public/m2m -d "aud=dev-gcp:tpts:<app>"`, og kallet går til appens ingress i dev. Borgerrutene i meldekort-api og søknad-api tar token fra `curl -X POST https://tokenx-token-generator.intern.dev.nav.no/api/public/obo -d "aud=dev-gcp:tpts:<app>" -d "pid=<fnr>"`. Backendene slipper inn generatorene bare når `tokengeneratorer: true` står i `.nais/vars/dev.yml`; i `prod.yml` står flagget eksplisitt til `false`. `tiltakspenger-datadeling` har regelen direkte i `nais-dev.yml`.
 - **Foretrekk innebygde shell-/CLI-kommandoer framfor å opprette nye script-filer** (`.sh`, `.py`, …). Engangsoppgaver løses i terminalen med `bash`, `rg`, `find`, `jq`, `python3 -c "…"` osv. Opprett nye script kun når noe er ment å gjenbrukes, og legg det da i et passende sub-repo.
 - **Delte agent-skills legges i `skills/`, ikke i verktøy-spesifikke kataloger.** Gjenbrukbare arbeidsflyter skrives som en verktøy-uavhengig `SKILL.md` (åpent «Agent Skills»-format) under `skills/<navn>/` — den kanoniske kopien hele teamet deler. Ikke lag verktøy-spesifikke ting (f.eks. filer som bare bor i `~/.copilot/skills/` eller i andre agentverktøys egne kataloger) som varig kilde; la heller verktøyet peke hit via symlink (se [`skills/README.md`](skills/README.md)). Oppdater `skills/README.md`-tabellen når du legger til en ny skill. Nav-felles agents/skills/instructions (installert på brukernivå via [nav-pilot](https://ki-utvikling.nav.no/nav-pilot) fra [navikt/copilot](https://github.com/navikt/copilot)) og Nav-godkjente MCP-servere ([mcp-registry.nav.no](https://mcp-registry.nav.no)) er dokumentert på [ki-utvikling.nav.no](https://ki-utvikling.nav.no) — se også README-seksjonen «KI-verktøy (Copilot, agents, skills og MCP)».
-- **Les tilbake etter skriving mot eksterne systemer.** En skriving er ikke ferdig før verdien er lest tilbake fra systemet.At kallet returnerte en id betyr bare at det ble tatt imot — ikke at feltet fikk verdien du ville ha. Og et negativt søkeresultat er ikke bevis før du vet at søket kunne funnet noe: en tom liste og en avkortet liste ser helt like ut. Har du en id, et nummer eller en url, gjør et **punktoppslag** på den (`gh issue view <nr> --repo navikt/<repo>`, `gh run view <id>`, Tempos `/api/traces/<trace_id>`) — et punktoppslag kan ikke avkortes, og det skiller «finnes ikke» fra «fant ikke». Må du bruke en liste, se [Lesegrenser og stille avkorting](#lesegrenser-og-stille-avkorting).
+- **Les tilbake etter skriving mot eksterne systemer.**
+  En skriving er ikke ferdig før verdien er lest tilbake fra systemet.
+  At kallet returnerte en id betyr bare at det ble tatt imot — ikke at feltet fikk verdien du ville ha.
+  Et negativt søkeresultat er heller ikke bevis før du vet at søket kunne funnet noe, siden en tom liste og en avkortet liste ser helt like ut.
+  Har du en id, et nummer eller en url, gjør et **punktoppslag** på den (`gh issue view <nr> --repo navikt/<repo>`, `gh run view <id>`, Tempos `/api/traces/<trace_id>`) — et punktoppslag kan ikke avkortes, og det skiller «finnes ikke» fra «fant ikke».
+  Må du bruke en liste, se [Lesegrenser og stille avkorting](#lesegrenser-og-stille-avkorting).
 - **Dokumentasjon som gjelder flere repoer, ligger i metarepoets `docs/`.** README og sub-repoene lenker dit i stedet for å kopiere. Dokumentasjon som ikke kan være offentlig, ligger i det private repoet `tiltakspenger-interndokumentasjon`.
-- **Repoene er offentlige.** Skriv alt som om det leses av noen utenfor teamet.
+- **Repoene og issuene er offentlige.**
+  Skriv alt som om det leses av noen utenfor teamet.
+  I repoer, dokumentasjon og issues gjelder dette alltid: ingen fødselsnumre (heller ikke syntetiske; bruk sak-ID), ingen personnavn på kollegaer (bruk team eller rolle) og ingen vurderinger av kapasitet eller kompetanse.
+  Interne lenker til Confluence, Slack og Jira kan stå.
 - **Verifiser Markdown-filer etter endring.** Når du oppretter eller endrer `.md`-filer (særlig tabeller), kjør et tilgjengelig verktøy for å sjekke formatteringen — f.eks. `markdownlint`/`markdownlint-cli2`, `prettier --check`, eller `npx` av disse — og rett opp feil. Tabeller må være gyldig GitHub-flavored Markdown (justerte kolonner / korrekt antall `|`), siden bl.a. IntelliJ flagger feilformaterte tabeller. Finnes ingen verktøy, kontroller formatteringen manuelt.
 - **Sjekk at et repo du lenker til ikke er arkivert.** En fil i et arkivert repo svarer fortsatt på URL-en. Sjekk `archived` og `default_branch` i `https://api.github.com/repos/navikt/<repo>` før du lenker fra KDoc eller dokumentasjon.
 
@@ -51,10 +59,13 @@ Personlige/lokale oppgaver og backlog som ikke (ennå) hører hjemme i en issue-
 - **Rydd i issuen mens du jobber med den, ikke etterpå.** En issue skal til enhver tid speile virkeligheten. Retter en avklaring premisset — utdaterte navn, verdier eller antakelser i den opprinnelige rapporten — så oppdater selve beskrivelsen i stedet for å la feilen bli stående og villede; en rå stacktrace eller et Trello-utdrag hører hjemme bak `<details>`, ikke som hele innholdet. Skriv avklaringer inn som kommentar når de tas, kryss av delmål underveis, hold labels og assignee riktige, og si eksplisitt hva som er forkastet og hvorfor (draft-PR-er, tilnærminger som ikke bar). Da slipper neste person å rekonstruere historikken fra commits.
 - **Spør før du lukker.** Når arbeidet er merget, deployet og verifisert, be den ansvarlige om en kort bekreftelse på at issuen kan oppdateres og lukkes — ikke lukk på eget initiativ. Lukk med `--reason completed`, og legg igjen en avsluttende kommentar som svarer ut sjekklisten i issuen: hva ble gjort, hvilken commit, hva avklaringene landet på, og hva som eventuelt gjenstår som ny issue.
 - **`gh` CLI mot riktig repo.** Bruk `gh issue create/edit --repo navikt/<sub-repo>`. `gh issue edit` tar rent issue-nummer (ikke `owner/repo#num`). For å bevare backticks/kodeblokker, bruk `--body-file` framfor `--body`.
-- **Les tilbake det du skrev.** Etter `gh issue create/edit`, `gh project item-add/item-edit` eller en labelendring: hent verdien tilbake fra issuen med et punktoppslag før du melder at den er satt. Statusen i team-boardet leses fra issuen selv, ikke fra prosjektlista: `gh issue view <nr> --repo navikt/<repo> --json projectItems -q '.projectItems[] | "\(.title)=\(.status.name)"'`. Tom liste der betyr at issuen ikke ligger i noe prosjekt — et ekte svar, i motsetning til et uteblitt treff i en avkortet liste. Bruk aldri `gh project item-list` for å bekrefte én skriving: den kutter stille ved `--limit` (se [Lesegrenser og stille avkorting](#lesegrenser-og-stille-avkorting)), og siden prosjektet inneholder items fra alle repoene er et issue-nummer alene tvetydig og må pares med `content.repository`.
+- **Les tilbake det du skrev.**
+  Etter `gh issue create/edit`, `gh project item-add/item-edit` eller en labelendring henter du verdien tilbake med et punktoppslag på issuen før du melder at den er satt.
+  Statusen i team-boardet leses fra issuen selv, ikke fra prosjektlista: `gh issue view <nr> --repo navikt/<repo> --json projectItems -q '.projectItems[] | "\(.title)=\(.status.name)"'`.
+  Tom liste der betyr at issuen ikke ligger i noe prosjekt.
+  Bruk aldri `gh project item-list` for å bekrefte én skriving: den kutter stille ved `--limit` (se [Lesegrenser og stille avkorting](#lesegrenser-og-stille-avkorting)), og et issue-nummer alene er tvetydig på tvers av repoer og må pares med `content.repository`.
 - **Labels.** Merk issues med relevante labels (f.eks. `enhancement`, `bug`, `documentation`) slik at de kan filtreres på tvers. Bruk det eksisterende label-settet i repoet framfor å finne på nye ad-hoc; trenger du en ny felles label, opprett den likt i alle repoene (jf. konvergens-tankegangen for CI).
 - **Labelen `agent`** betyr «egnet for en KI-agent»: avgrensede tekniske oppgaver med tydelig mål (migreringer, CI, tester, feil med kjent årsak). Bruk den ikke på issues med `avklaring`- eller `pvk`-label, produktønsker uten beskrivelse, eller oppgaver som krever menneskelige avgjørelser eller tilganger.
-- **Repoene og issuene er offentlige.** I issues og dokumentasjon: ingen fødselsnumre (heller ikke syntetiske; bruk sak-ID), ingen personnavn på kollegaer (bruk team eller rolle), ingen vurderinger av kapasitet eller kompetanse. Interne lenker til Confluence, Slack og Jira kan stå.
 - **Lenk PR til issue.** PR-er som løser en issue skal referere den i beskrivelsen med `Fixes #N` / `Closes #N` (samme repo) eller `Fixes navikt/<repo>#N` (kryss-repo) slik at issuen lukkes automatisk ved merge. For deloppgaver under en epic: lenk til epicen, men la epicen stå åpen til alle child-issues er ferdige.
 
 ## Repostruktur
@@ -64,7 +75,7 @@ Personlige/lokale oppgaver og backlog som ikke (ennå) hører hjemme i en issue-
 Følg [`AGENTS-backend.md`](AGENTS-backend.md).
 
 | Modul | Beskrivelse | Sub-repo AGENTS.md |
-|---|---|---|
+| --- | --- | --- |
 | `tiltakspenger-arena` | Arena-integrasjon | [lenke](tiltakspenger-arena/AGENTS.md) |
 | `tiltakspenger-datadeling` | Datadeling mot andre systemer | [lenke](tiltakspenger-datadeling/AGENTS.md) |
 | `tiltakspenger-journalposthendelser` | Konsumerer journalposthendelser | [lenke](tiltakspenger-journalposthendelser/AGENTS.md) |
@@ -77,24 +88,24 @@ Følg [`AGENTS-backend.md`](AGENTS-backend.md).
 Følg [`AGENTS-backend.md`](AGENTS-backend.md) i tillegg til de libs-spesifikke arkitekturnotatene.
 
 | Modul | Beskrivelse | Sub-repo AGENTS.md |
-|---|---|---|
+| --- | --- | --- |
 | `tiltakspenger-libs` | Delt Kotlin-bibliotek, publiseres til GitHub Packages (deployes ikke til NAIS) | [lenke](tiltakspenger-libs/AGENTS.md) |
 
 ### TypeScript-frontender
 
 Følg [`AGENTS-frontend.md`](AGENTS-frontend.md).
 
-| Modul | Beskrivelse                      | Sub-repo AGENTS.md |
-|---|----------------------------------|---|
+| Modul | Beskrivelse | Sub-repo AGENTS.md |
+| --- | --- | --- |
 | `tiltakspenger-meldekort` | Meldekort-UI for innbygger (Vite-klient + Express-server, pnpm workspace) | [lenke](tiltakspenger-meldekort/AGENTS.md) |
 | `tiltakspenger-meldekort-microfrontend` | Meldekort-mikrofrontend på nav.no (Astro) | [lenke](tiltakspenger-meldekort-microfrontend/AGENTS.md) |
-| `tiltakspenger-saksbehandling` | Saksbehandlings-UI (Next.js)     | [lenke](tiltakspenger-saksbehandling/AGENTS.md) |
+| `tiltakspenger-saksbehandling` | Saksbehandlings-UI (Next.js) | [lenke](tiltakspenger-saksbehandling/AGENTS.md) |
 | `tiltakspenger-soknad` | Søknads-UI for innbygger (Next.js) | [lenke](tiltakspenger-soknad/AGENTS.md) |
 
 ### Annet
 
 | Modul | Beskrivelse | Sub-repo AGENTS.md |
-|---|---|---|
+| --- | --- | --- |
 | `tiltakspenger-iac` | Infrastruktur som kode | [lenke](tiltakspenger-iac/AGENTS.md) |
 | `tiltakspenger-interndokumentasjon` | Intern dokumentasjon som ikke hører til én kodebase (privat repo, ingen kode). Ett område i dag: minimum kontrollrammeverk økonomisystem | [lenke](tiltakspenger-interndokumentasjon/AGENTS.md) |
 | `skills/` | Delte, verktøy-uavhengige agent-skills (åpent `SKILL.md`-format) som hele teamet kan bruke på tvers av agentverktøy | [lenke](skills/README.md) |
@@ -114,6 +125,8 @@ Fordi hvert sub-repo er sitt eget git-repo, skal agenter:
 Noen ting gjelder **både** for backend og frontend:
 
 - **4 mellomrom som innrykk** i kildekode (Kotlin og Prettier er konfigurert for dette).
+- **Forretningslogikk, aritmetikk og handlingsmuligheter hører hjemme i backend.**
+  Aritmetikk, handlingsmuligheter og avgjørelser (f.eks. om et varsel skal vises) legges i backend og sendes til frontend som flagg eller felt, så frontend bare viser og forretningslogikk ikke dupliseres.
 - **Vi bruker norsk bokmål for å beskrive domenet.** Begreper som `Sak`, `Søknad`, `Periode`, `Behandling`, `Vedtak`, `Meldekort`, `Saksbehandler`, `Tiltak` og selve programnavnet `tiltakspenger` brukes på norsk overalt — i kode, typer, API-er, dokumentasjon og kommentarer. Lovverk og forvaltningsspråk er på norsk og styrer terminologien. **Ikke** oversett til engelske ekvivalenter som "case management", "application", "decision", "employment scheme benefits" e.l. — heller ikke i AGENTS-filer eller beskrivelser. Tekniske termer (`route`, `service`, `repository`, `DTO`, …) og rammeverknavn (Kotlin, Next.js, …) er på engelsk.
 - **Ingen personopplysninger/stedlokaliserende i vanlige logger.** Backend bruker `Sikkerlogg` fra `tiltakspenger-libs:logging`; frontend skal aldri logge personsensitiv/identifiserende informasjon, dette gjelder også fødselsnummer eller lignende til konsoll / observability-verktøy.
 - **Auth via NAIS Texas** på backend (`tiltakspenger-libs:texas`) og **@navikt/oasis** på frontend.
@@ -158,7 +171,7 @@ Noen ting gjelder **både** for backend og frontend:
     - **Send secrets eksplisitt.** Bruk `secrets: inherit` bare mot workflows som ikke deklarerer secretsene sine (`navikt/tms-deploy`), merket `# zizmor: ignore[secrets-inherit]` på `uses:`-linja. Lint validerer ikke mot en ekstern callee.
     - **En ny gate i en delt workflow er ikke verifisert i et repo før en vanlig PR har truffet den.** Dependabot-PR-er bygges av auto-merge-workflowen og hopper over gaten.
     - **Alert-manifester som deployes med variabler går gjennom handlebars.** Skriv Prometheus-maler i annotasjoner som `'\{{ $labels.app }}'` i enkle anførselstegn, også i kommentarer; et uescapet `{{ $labels.app }}` blir tom streng. Sjekk `PRINT_PAYLOAD` i deploy-loggen.
-    - **Vær varsom med workflow-endringer i `tiltakspenger-iac`.** Deploy-workflowene lister sin egen fil i `paths`, så en ren workflow-endring deployer alerts, kafka og terraform til dev og prod ved merge, uten test-gate foran.
+    - **Vær varsom med workflow-endringer i `tiltakspenger-iac`.** Deploy-workflowene lister sin egen fil i `paths`, så en ren workflow-endring deployer alerts, kafka og kafka-manager til dev og prod ved merge, uten test-gate foran.
     - **Dependabot ser ikke Chainguard-bildene fra Navs speil** (`cgr-nav/pull-through`). Bruk flytende tagg med en kommentar som sier hvorfor; digest-lås bare for bilder Dependabot kan lese.
     - **Actions låses i `.github/workflows/actions.lock`, ikke med SHA i workflowfila.** Referer actions med tag (`actions/checkout@v7.0.1`), kjør `gh actions-lock --no-migrate-local-actions` i repo-roten når du endrer `uses:`, og commit lockfila i samme endring. Rediger den aldri for hånd. Lint-gaten kjører `gh actions-lock --verify`. Reusable workflows fra andre repoer (tms-deploy) og `docker://`-images låses ikke av lockfila og får fortsatt låst versjon i fila. Detaljer i workflows-README-en i `tiltakspenger-workflows`.
 
@@ -188,9 +201,7 @@ Målt 2026-08-06:
 | Mimir `query` (instant) | ser bare 5 minutter bakover fra `time` | Nei | En metrikk som ikke finnes og en metrikk uten ferske samples gir begge tomt svar med `status: success` |
 | Mimir `query_range` | retensjon på ~30 dager | Nei | En spørring om 90 dager ga 30 dager med `status: success` og ingen `warnings` |
 
-Loki-linja fortjener en presisering, siden både grensen og tidsvinduet kan skjule treff hver for seg.
-Uten `limit` får du 100 linjer, uten `start`/`end` får du bare siste time, og fordi nyeste linje kommer først er det de eldste treffene som forsvinner.
-Leter du etter en hendelse tidlig i vinduet, er det nettopp den som blir kuttet bort.
+I Loki fjerner avkortingen de eldste treffene først, så en hendelse tidlig i vinduet er den som forsvinner først.
 Sammenlign `totalPostFilterLines` med `totalEntriesReturned` i svaret: matchet flere linjer enn du fikk, er resultatet avkortet.
 
 ## Observability (Loki, Tempo, Mimir)
@@ -205,12 +216,15 @@ Grafana-stacken kan spørres direkte via API (krever naisdevice: `nais device st
 
 Gotchas og feilsøkingsheuristikker:
 
-- Cluster-labelen er `k8s_cluster_name="prod"` eller `"dev"` (ikke `prod-gcp`), namespace `tpts`. Bruk alltid `start`/`end`. **`prod` dekker ikke alle appene:** `tiltakspenger-arena` kjører på fss og har `k8s_cluster_name="prod-fss"`. Sveiper du over hele flåten, bruk `=~"prod.*"` — ellers faller arena stille ut av svaret. Verdiene som finnes for oss er `dev`, `dev-fss`, `prod` og `prod-fss` (målt 2026-08-06).
+- Cluster-labelen er `k8s_cluster_name="prod"` eller `"dev"` (ikke `prod-gcp`), namespace `tpts`.
+  **`prod` dekker ikke alle appene:** `tiltakspenger-arena` kjører på fss og har `k8s_cluster_name="prod-fss"`.
+  Sveiper du over hele flåten, bruk `=~"prod.*"` — ellers faller arena stille ut av svaret.
+  Verdiene som finnes for oss er `dev`, `dev-fss`, `prod` og `prod-fss` (målt 2026-08-06).
 - **Hvilken label appen har, avhenger av metrikken.** I Loki heter den `service_name`. I Mimir bruker de skrapede plattformmetrikkene (`up`, `kube_*`) `app`, mens `traces_spanmetrics_*` — som genereres fra traces — bruker `service_name` og har verken `app` eller `namespace`. Å bruke feil av dem gir et tomt, vellykket svar. Er du i tvil, spør Mimir hvilke serier som finnes framfor å gjette: `/api/v1/series?match[]=up{namespace="tpts"}`.
 - **Spør om et tall når spørsmålet er et tall.** Skal du vite *hvor mange* eller *om det finnes noe i det hele tatt*, hent en metrikk framfor logglinjer — linjegrensen på 100 gjelder ikke metrikkspørringer, og du får eksakt svar i ett kall: `sum by (level) (count_over_time({service_name="<app>", k8s_cluster_name="prod"} | json [1h]))`. Målt 2026-08-06 ga én time med sb-api-logger 9392 linjer gjennom en metrikkspørring, mot 100 returnerte linjer ved vanlig uthenting. At det ikke kommer noen `ERROR`-rad i et slikt svar **er** et bevis på at det ikke fantes feil i vinduet — i motsetning til et linjesøk som ikke fant noen. Hent rå linjer først når du har snevret inn og faktisk skal lese teksten.
 - **Slå opp hva som finnes før du konkluderer med at noe mangler.** Et tomt svar skyldes like ofte feilstavet app- eller metrikknavn som at det ikke finnes data. Oppslagene er raske og svarer entydig: `/loki/api/v1/label/service_name/values?query={service_namespace="tpts"}` lister appene våre som faktisk logger (15 inkl. `kube-events` og `nais-ingress`; uten `query`-selektoren får du alle 2424 i tenanten), `/loki/api/v1/label/k8s_cluster_name/values?query={service_name="<app>"}` sier hvilket cluster appen kjører i, `/prometheus/api/v1/label/__name__/values?match[]={namespace="tpts"}` lister alle metrikknavnene våre (659), og `/prometheus/api/v1/series?match[]=<selector>` med `start`/`end` svarer på om en serie fantes i vinduet — noe instant-spørringen ikke kan, siden den bare ser 5 minutter bakover.
 - **Namespace heter ikke det samme i de to.** I Mimir er det `namespace="tpts"`; i Loki er det `service_namespace="tpts"` (`namespace` og `k8s_namespace_name` finnes ikke der og gir tomt svar). Strømmenes labelsett i Loki er `service_name`, `service_namespace`, `k8s_cluster_name`, `k8s_container_name`, `k8s_node_name`, `k8s_pod_name` og `detected_level` — alt annet må hentes ut av selve logglinja med `| json`.
-- **Ingen av spørringene sier fra når de kutter.** Loki gir 100 linjer og siste time som default og fjerner de eldste treffene først; Mimirs instant-spørring ser bare 5 minutter bakover; `query_range` klipper stille til retensjonsvinduet på ~30 dager. Grensene og hvordan du oppdager dem står i [Lesegrenser og stille avkorting](#lesegrenser-og-stille-avkorting) — les den før du konkluderer med at noe ikke finnes i loggene eller metrikkene.
+- **Ingen av spørringene sier fra når de kutter** — sjekk grensene i [Lesegrenser og stille avkorting](#lesegrenser-og-stille-avkorting) før du konkluderer med at noe ikke finnes i loggene eller metrikkene.
 - **Tempo-søk er et utvalg, ikke en telling.** `/api/search` gir maks 3 spans per trace (juster med `spss`), og ferske spans mangler ofte i attributtfiltrerte søk selv om de finnes. Trenger du fasit, hent hele tracen: `/api/traces/<id>` med full 32-tegns trace_id. Én hel trace er også raskeste verifisering etter en deploy — den viser rekkefølge, varighet og status gjennom hele kjeden.
 - Filtrer alltid på `kind`. Uten `{resource.service.name="<app>" && kind=server}` treffer søket jobb- og DB-spans, og det ser ut som appen mangler HTTP-spans.
 - Mangler en app sine spans i én konkret trace mens den ellers har server-spans, nådde requesten sannsynligvis aldri appen — sjekk rollout-aktivitet i tidsrommet (flere ReplicaSets samtidig / «Application started» i Loki).

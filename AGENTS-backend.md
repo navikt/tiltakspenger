@@ -12,6 +12,15 @@ Kotlin/JVM-backendkonvensjoner for `tiltakspenger`. Les [`AGENTS.md`](AGENTS.md)
   - `service/` *(eldre form, under utfasing)* — et orkestreringslag skilt ut fra domenet «fra gammelt av». Flere repoer har fortsatt dette. Når du jobber i et slikt repo, behold den lokale strukturen i stedet for å flytte alt på én gang.
 - **Pakkerot**: `no.nav.tiltakspenger.<modul>`
 - **DDD**: domenelogikk hører hjemme på domenemodellen som er nærmest dataene; `init`/`require`-blokker håndhever invarianter.
+- **Infra og domene deler aldri dataklasser (egne typer per grense).**
+  Infra og domene skal ha hver sine typer med eksplisitt mapping.
+  Hver grense — HTTP-inn, leseside/HTTP-ut, DB-JSON og hver ekstern integrasjon (PDF, Dokarkiv osv.) — eier sine egne DTO-typer, slik at en endring i ett format ikke stille endrer et annet.
+  JSON- og DTO-typer som serialiseres og deserialiseres bruker enkle innebygde typer (`String`, `LocalDate`, `Boolean`, …) i stedet for domenetyper som `Fnr`, så mappingen inn og ut av domenet blir eksplisitt.
+- **Foretrekk CQRS.**
+  Skill skriveside (kommandoer) og leseside (egne lesemodeller/projeksjoner) der det gir mening, framfor å tvinge én modell til å tjene begge formål.
+- **Tilstandsfulle typer bor i klasser, ikke i datatyper eller frie funksjoner.**
+  Tilstandsfulle typer (`*Service`, `*Route`, `*PostgresRepo`, `*Klient`, `*Jobb`, `SessionFactory`, `ApplicationContext`) sendes aldri inn til dataklasser, datatyper eller frie funksjoner.
+  Slikt bor i de tilstandsfulle klassene, som i stedet sender eventuelle lambdaer videre.
 - **`*Ex.kt`-filer er en del av domenetypen, ikke et lag utenfor den.** Extension-funksjoner på en domenetype samlet i egen fil (`RammebehandlingGjenopptaEx.kt`, `RammebehandlingLeggTilbakeEx.kt`, …) er bare filorganisering for å holde hovedfila lesbar. De regnes som typens egne metoder, og samme regler gjelder der: de skal håndheve invariantene og oppdatere typens metadatafelter. En operasjon som muterer domenetypen hører hjemme på typen — enten i hovedfila eller i en slik `*Ex.kt` — ikke i en service.
 - **Bare typen selv skal kalle `copy()` på seg selv.** `copy()` omgår all validering i navngitte operasjoner og lar en kaller sette et felt uten å oppdatere de andre som hører sammen med det — typisk metadata som `sistEndret`, eller et resultat som må følge saksopplysningene. Kaller du `copy()` utenfra, har du laget en muterende operasjon på feil sted; lag i stedet en navngitt funksjon på typen (eller i dens `*Ex.kt`) som håndhever invariantene. Kotlin kan i prinsippet håndheve dette med privat konstruktør og `@ConsistentCopyVisibility`, men det er tungvint nok til at vi holder det som en konvensjon inntil videre.
 - **Kafka er transport, ikke retry-mekanisme.** Consumeren vurderer om hendelsen er relevant for oss, lagrer den rått i databasen og bekrefter offset når lagringen er gjort. Jobber gjør arbeidet etterpå, med tilstand og feilteller per hendelse, så én feilende hendelse ikke stopper resten av topicet. Varsle på hendelser med gjentatte feil, ikke på consumer-lag; en innlesing som stopper fanges av heartbeat-varselet «Meldingsleser har stoppet».
@@ -44,6 +53,9 @@ Kotlin/JVM-backendkonvensjoner for `tiltakspenger`. Les [`AGENTS.md`](AGENTS.md)
 - **Skjerpet krav — eksponerte API-er (`tiltakspenger-datadeling` m.fl.):** API-er som konsumeres av andre fagsystemer utenfor teamet skal ha eksplisitt, modellert feilhåndtering hele veien ut til route-laget med `Either`, og oversette til veldokumenterte HTTP-feil. Ikke la generiske exceptions lekke ut som 500 her — konsumentene er avhengige av en stabil og tydelig feilkontrakt. Dette overstyrer Texas-/repo-unntakene over for selve route-laget i datadeling.
 - **Må en gren håndteres i service- eller jobbkode, men kan ikke inntreffe: kast, ikke ignorer.** En `Left` fra et kall som allerede er validert skal kaste med melding, så et framtidig brudd havner i vanlig feilhåndtering. Kan den inntreffe, lag en egen feiltype og test den. Dette er noe annet enn å legge til ny defensiv kode som aldri kan nås (se Kover under «Bygg, lint og statisk analyse»).
 - **Samle feil fra uavhengige sjekker uten IO; stopp ved første feil når sjekkene bygger på hverandre eller gjør IO.** Feltvalidering av en request kjøres samlet med `zipOrAccumulate` (separate sjekker) eller `mapOrAccumulate` (elementer i en samling), så brukeren får alle feilene på én gang; `ensure` kortslutter innenfor sin delblokk, så uavhengige sjekker legges i hver sin. Avhengige sjekker og sjekker med IO skrives som `either { }` med `bind()` og `ensure(...)`. Flere feil fra én kilde bæres som `Nel<Feil>`, aldri `List` eller `list.first()`.
+- **Rutehjelpere returnerer `Either`, svarer aldri selv.**
+  Hjelpefunksjoner og tjenester som kalles fra Ktor-ruter svarer aldri kalleren som sideeffekt og returnerer `null` (mønsteret `respond403Forbidden(...)` etterfulgt av `return null` er forbudt).
+  De returnerer `Either`, og selve ruta svarer på `Left`.
 - I tester: bruk `getOrFail()` fra `tiltakspenger-libs:test-common` for å pakke ut `Either`.
 
 ## HTTP-klienter
@@ -55,16 +67,17 @@ Alle utgående HTTP-kall gjøres med den felles `HttpKlient` fra `tiltakspenger-
 - **Konstruktørmønster:** legg hele `HttpKlient(clock = clock) { ... }`-oppsettet som **default-verdi på `httpKlient`-parameteren** i konstruktøren, med `connectTimeout`/`defaultTimeout`/`successStatus`/`authTokenProvider` eksponert som egne parametre slik at tester kan overstyre (typisk med `transport = FakeHttpTransport()`).
 - **`AuthTokenProvider` injiseres som konstruktørparameter** — bygg `object : AuthTokenProvider` i `ApplicationContext`. Ikke wrap en `getToken`-lambda inne i klienten.
 - **`Clock` inn i konstruktøren**, tres gjennom fra `ApplicationContext` (se Clock og tid).
-- **DTO ≠ domene:** skill DTO fra domenemodellen; map DTO → domene i `.map { ... }` på responsen.
+- **Map respons-DTO til domene i `.map { ... }`** (se grensetyperegelen under [Arkitektur](#arkitektur)).
 - **Ingen domenelogikk basert på HTTP-status.** Klient-metadata inn i domenet kun via en egen Metadata-fil for logging/notoritet; bruk `metadata.tidsstempler` (f.eks. `requestSendt`) for tidspunkter i stedet for `nå(clock)`.
-- **Klienten logger ikke selv.** Feillogging skjer **én gang per feilsituasjon** i service/jobb via delt `HttpKlientError.loggFeil(logger, operasjon, kontekst)` (PII-fri `logger.error` + `Sikkerlogg.error` med rå request/respons).
+- **Klienten logger ikke selv** — servicen eller jobben logger én gang per feilsituasjon via `HttpKlientError.loggFeil` (se [Logging av HTTP-kall](#logging-av-http-kall)).
 - **Token-caching er løst — ikke bygg egen.** Texas cacher selv system- og OBO-tokens, og `httpklient` har `SkipCacheRetry` som ved behov tvinger fram et ferskt token. Ingen `invaliderCache()`-varianter i klienter.
-- **PII i `toString()`:** data-klasser med PII (fnr/`brukerIdent`) overstyrer `toString()` og maskerer verdiene (`*****`).
 - **KDoc-lenker på hver klient:** (a) kildekoden til API-et vi kaller (GitHub), (b) dokumentasjon (Confluence), (c) API-spec (Swagger/OpenAPI), (d) eierteamets Slack-kanal og (e) eierteamets oppføring i [Teamkatalogen](https://teamkatalogen.nav.no) — slik at rett kontaktpunkt er ett klikk unna når integrasjonen feiler.
-- **Tester:** hver klient har en `*ClientTest` over `FakeHttpTransport` fra libs, inkludert én test som bygger default-`HttpKlient`-oppsettet. **Kover 100 % linjedekning** håndheves for klienter — legg FQN i `total.filters.includes.classes(...)` i repoets `build.gradle.kts`.
+- **Tester:** hver klient har en `*ClientTest` over `FakeHttpTransport` fra libs, inkludert én test som bygger klienten uten egendefinert transport så default-`HttpKlient`-oppsettet dekkes.
+  **Kover 100 % linjedekning** håndheves for klienter — legg FQN i `total.filters.includes.classes(...)` i repoets `build.gradle.kts`.
 - **Behold sikkerlogg-dekningen når en klient migreres.** Tell opp `Sikkerlogg`-kallene i den gamle klienten og bevar dem i servicen. Kritiske integrasjoner (utbetaling, journalføring) skal ha rå request og respons i sikkerloggen også når kallet lykkes; da bærer suksesstypen dataen, og servicen logger med `loggSuksess`.
 - **Timeouts er et budsjett per innkommende kall.** Sett per-forsøk-timeout fra målte tall (omtrent tre ganger observert maks), og regn ut verste tilfelle: alle kall etter hverandre, alle forsøk, pluss backoff, med konsumentens ventetid som tak. Kutt heller antall forsøk enn å la summen sprekke. Skriv regnestykket i KDoc-en på klienten.
-- **WireMock bare der wire-formatet er poenget.** Klienttester kjører selve klienten over `FakeHttpTransport`; hver klienttestfil har i tillegg én WireMock-test som sjekker at bytene på tråden er gyldige for en ekte server (multipart, binære svar). Sender alle tester inn en transport, må én test bygge klienten uten, ellers står default-transporten udekket.
+- **WireMock bare der wire-formatet er poenget.**
+  Hver klienttestfil har én WireMock-test som sjekker at bytene på tråden er gyldige for en ekte server (multipart, binære svar).
 
 ## Typede ID-er
 
@@ -91,7 +104,13 @@ Alle utgående HTTP-kall gjøres med den felles `HttpKlient` fra `tiltakspenger-
 - **Named parameters i kotliquery må være ASCII.** Parseren kjenner ikke æøå, så `:søknad` blir stående i SQL-en og feiler først ved kjøring. `:soknad` mot kolonnen `søknad` er derfor bevisst.
 - **JSONB-operatorene `?`, `?|` og `?&` kan ikke brukes med named parameters.** kotliquery bytter `:navn` til `?` før pgjdbc teller plassholdere, så spørringen feiler ved kjøring mens en fake-repo er grønn. Bruk funksjonene `jsonb_exists`, `jsonb_exists_any` og `jsonb_exists_all` i stedet; de bruker samme GIN-indeks.
 - **Test en spørring lokalt før den kjøres i dev eller prod.** Kjør den leverte fila uendret mot appens lokale database, slik `LokalMain` har migrert den, med data laget gjennom appens egen flyt (dev-ruter eller testdata-skriptene). Skrivende spørringer kjøres i en transaksjon som rulles tilbake. En egenlaget database eller midlertidige tabeller teller ikke, for de kan skjule feil i skjemaet og dataene utvikleren kjører mot. Vis utskriften fra kjøringen når spørringen leveres, og si at den ikke er testet hvis den ikke er kjørt.
-- **En domenetype skal aldri brukes til å lese fra eller skrive til databasen.** Hver app eier sine egne Db-typer og mapper til og fra dem (`TiltakstypeSomGirRettDb`, `TiltakDeltakerstatusDb` i saksbehandling-api er mønsteret). Eneste unntak er `java.time`-typer og liknende fra plattformen — aldri noe vi har laget selv, og **aldri en type fra `tiltakspenger-libs`**: da er libs i praksis skjemaet til en tabell i en annen app, og kan ikke endres uten migrering der. Det gjelder også felt inne i JSON-kolonner, som er lette å overse fordi de ikke er egne kolonner. Samme prinsipp gjelder ut mot API-er: en DTO skal ha sine egne verdier, ikke arve domenets `name`.
+- **Repoer eier ikke domenedefaults og antar ingenting om kalleren.**
+  Repoer setter ikke domenedefaults (f.eks. oppdragsversjon for nye saker); servicen avgjør verdien og sender den inn som påkrevd parameter.
+  De innerste lagene antar ingenting om lagene utenfor: trenger en repo-metode en transaksjon for å være riktig (f.eks. sjekk etter `update`), åpner den `withTransaction(context)` selv; ellers tar den `SessionContext?`.
+- **Egne DB-typer og forbud mot `tiltakspenger-libs` i databaselaget.**
+  Hver app eier sine egne DB-typer (`TiltakstypeSomGirRettDb`, `TiltakDeltakerstatusDb` i saksbehandling-api er mønsteret) og arver ikke domenets `name` (se grensetyperegelen under [Arkitektur](#arkitektur)).
+  Eneste unntak for direkte lagring er `java.time`-typer og liknende fra plattformen — aldri noe vi har laget selv, og **aldri en type fra `tiltakspenger-libs`**, for da blir libs i praksis skjemaet til en tabell i en annen app og kan ikke endres uten migrering der.
+  Det gjelder også felt inne i JSON-kolonner, som er lette å overse fordi de ikke er egne kolonner.
 
 ## JSON
 
@@ -103,14 +122,16 @@ Alle utgående HTTP-kall gjøres med den felles `HttpKlient` fra `tiltakspenger-
 - Bruk `Sikkerlogg` fra `tiltakspenger-libs:logging` for sensitive data / personopplysninger
 - Standardlogging bruker `kotlin-logging` (`io.github.oshai`)
 - **Logg aldri kun til sikkerlogg.** En sikkerlogg-innføring skal alltid ha en parallell linje i vanlig logg på samme nivå, med en nøytral (ikke-sensitiv) beskrivelse av hendelsen og en eksplisitt henvisning til sikkerlogg (f.eks. «Se sikkerlogg for detaljer»). Uten den finner ingen hendelsen i vanlig logg, og sporet til detaljene mangler.
-- Overstyr `toString()` på typer som inneholder sensitive data for å unngå utilsiktede lekkasjer
+- Maskering av sensitive data i `toString()` styres via `Personopplysning` og `Loggmaskert` — se [Personopplysninger og loggmaskering](#personopplysninger-og-loggmaskering).
 - **Logglinja bærer all kontekst som finnes der den skrives:** sakId, saksnummer, correlationId og behandlings- eller vedtak-ID, så linja kan finnes på kontekst i Loki. Mønsteret er `behandling.loggkontekst(correlationId)` og `Loggbar`. Også journalførings- og jobblinjer skal ha saksnummer.
 
 ### Logging av HTTP-kall
 
 Regelen er **én debug/info-linje når kallet går bra, og én feillinje per feil — begge fra laget som har domenekonteksten.**
 
-- **Klienten logger ikke.** Den vet hvilket endepunkt kallet gikk mot, men ikke hvilken sak, behandling eller saksbehandler det gjaldt, så linja blir uunngåelig generisk. Klienten mapper i stedet `HttpKlientError` til en domenefeil som **bærer feilen videre** (`KanIkkeHenteKontorhistorikk.KallFeilet(error)` er mønsteret), og servicen logger én gang med `HttpKlientError.loggFeil(logger, operasjon, kontekst)` / `HttpKlientResponse.loggSuksess(logger, melding)`.
+- **Klienten logger ikke.**
+  Den vet hvilket endepunkt kallet gikk mot, men ikke hvilken sak, behandling eller saksbehandler det gjaldt, så linja blir uunngåelig generisk.
+  Klienten mapper i stedet `HttpKlientError` til en domenefeil som **bærer feilen videre** (`KanIkkeHenteKontorhistorikk.KallFeilet(error)` er mønsteret), og servicen logger én gang med `HttpKlientError.loggFeil(logger, operasjon, kontekst)` (PII-fri `logger.error` + `Sikkerlogg.error` med rå request/respons) eller `HttpKlientResponse.loggSuksess(logger, melding)`.
 - **Skriv aldri en dummy-exception for å få en stacktrace.** `RuntimeException("Trigger stacktrace for debug.")` var et forsøk på å bøte på at feil fra `java.net.http` oppstår asynkront på klientens I/O-tråd — men den ekte throwable-en havnet da bare i sikkerlogg, og dummy-stacktracen sier ingenting. Send den ekte feilen til `logger.error(throwable)`; den er PII-fri.
 - **Stacktracen kan aldri fortelle hvor kallet gikk.** En `HttpConnectTimeoutException` lages på JDK-ens `SelectorManager`-tråd og har null applikasjonsframes. Alt som skal hjelpe deg i prod må stå i selve meldingen — det er derfor `loggFeil` skriver feilart, endepunkt, antall forsøk og varighet.
 - **Ta stilling til `UriSynlighet` når du lager en klient.** Default er `KunSikkerlogg`, som gir `POST https://host/<skjult>` i vanlig logg. Har klienten faste stier uten personopplysninger i path eller query — identen ligger typisk i request-bodyen — sett `UriSynlighet.VanligLogg` i `HttpKlientConfig`, så navngir feilloggene endepunktet i klartekst.
@@ -339,7 +360,6 @@ Alle Kotlin-backendtjenester deler den samme baseline-byggkonfigurasjonen.
   I `tiltakspenger-libs` avhenger `:konsist-regler:test` av `arkitekturTest`, som alltid er ute av dato og frakoblet build cache.
   I andre repoer kjører du test-tasken for Konsist-testene med `--rerun-tasks`.
   Regn en kjøring som grønn bare når loggen viser at tasken kjørte og reglene fant kildefiler.
-- **Gradle version catalog** i `gradle/libs.versions.toml` der den finnes
 - **`io.github.ben-manes.versions`**-plugin for sjekk av oppdateringer på avhengigheter (`./gradlew dependencyUpdates`, ustabile versjoner filtreres bort via `isNonStable`)
 
 Standard hjelpeskripter (ett sett per sub-repo):
@@ -356,7 +376,7 @@ Standard hjelpeskripter (ett sett per sub-repo):
 ## Avhengigheter
 
 - Minimér eksterne avhengigheter; bruk `testImplementation` / `compileOnly` der det er mulig
-- Bruk version catalog der den finnes
+- Bruk Gradle version catalog (`gradle/libs.versions.toml`) der den finnes
 
 ## Auth og infra (backend-spesifikt)
 
@@ -365,4 +385,3 @@ Standard hjelpeskripter (ett sett per sub-repo):
 - Kafka (Confluent) for hendelsesdrevet kommunikasjon
 - PostgreSQL med Flyway for persistens
 - Prometheus-metrikker via Micrometer (`io.micrometer:micrometer-registry-prometheus`)
-

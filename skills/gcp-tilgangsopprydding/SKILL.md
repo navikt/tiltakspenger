@@ -89,7 +89,7 @@ bq --project_id=<p> update --source=ny.json <p>:<datasett>
 
 ### Lag 3: tjenestekonto-IAM
 
-Hvem som kan opptre som eller forvalte tjenestekontoene. `roles/iam.serviceAccountAdmin` på `tpts-terraform@` er den bredeste enkelttilgangen som finnes utenfor prosjektpolicyen — den lar deg forvalte kontoen som provisjonerer infrastrukturen.
+Hvem som kan opptre som eller forvalte tjenestekontoene. `roles/iam.serviceAccountAdmin` eller `roles/iam.serviceAccountTokenCreator` på en høyt privilegert tjenestekonto er blant de bredeste enkelttilgangene som finnes utenfor prosjektpolicyen.
 
 ```bash
 for P in tpts-dev-6211 tpts-prod-b5ff; do
